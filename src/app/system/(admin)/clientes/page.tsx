@@ -194,8 +194,8 @@ export default function ClientesAdminPage() {
         )}
 
         {/* Tabla */}
-        <div className="min-w-0 overflow-x-auto rounded-lg">
-          <table className="w-full table-auto text-xs" style={{minWidth: isEmpresas ? 760 : 1120}}>
+        <div className="min-w-0 overflow-x-auto rounded-lg md:-mx-6">
+          <table className={`w-full text-xs ${isEmpresas ? "table-auto" : "table-fixed"}`} style={{minWidth: isEmpresas ? 760 : 1380}}>
             <thead>
               {isEmpresas ? (
                 <tr className="my-2 bg-[#3A3A3A] text-white">
@@ -209,17 +209,18 @@ export default function ClientesAdminPage() {
                 </tr>
               ) : (
                 <tr className="bg-[#3A3A3A] text-white">
-                  <th className="w-[9%] px-2 py-2 text-left">Nombre</th>
-                  <th className="w-[9%] px-2 py-2 text-left">Apellido</th>
-                  <th className="w-[7%] px-2 py-2 text-left">DNI</th>
-                  <th className="w-[9%] px-2 py-2 text-left">Fecha de alta</th>
-                  <th className="w-[14%] px-2 py-2 text-left">Estado</th>
-                  <th className="w-[8%] px-2 py-2 text-left">Teléfono</th>
-                  <th className="w-[8%] px-2 py-2 text-left">Obra social</th>
-                  <th className="w-[8%] px-2 py-2 text-left">Resultados</th>
-                  <th className="w-[6%] px-2 py-2 text-left">Ficha</th>
-                  <th className="w-[19%] px-2 py-2 text-left">Tipo de estudio</th>
-                  {canEdit && <th className="w-[12%] px-2 py-2 text-left">Acciones</th>}
+                  <th className="w-[7%] px-2 py-2 text-left">Nombre</th>
+                  <th className="w-[7%] px-2 py-2 text-left">Apellido</th>
+                  <th className="w-[6%] px-2 py-2 text-left">DNI</th>
+                  <th className="w-[8%] px-2 py-2 text-left">Fecha de alta</th>
+                  <th className="w-[9%] px-2 py-2 text-left">Estado</th>
+                  <th className="w-[7%] px-2 py-2 text-left">Teléfono</th>
+                  <th className="w-[6%] px-2 py-2 text-left">Obra social</th>
+                  <th className="w-[6%] px-2 py-2 text-left">Resultados</th>
+                  <th className="w-[9%] px-2 py-2 text-left">Ficha médica</th>
+                  <th className="w-[12%] px-2 py-2 text-left">Tipo de estudio</th>
+                  {canEdit && <th className="w-[8%] px-2 py-2 text-left">Acciones</th>}
+                  <th className="w-[15%] px-2 py-2 text-left">Ficha psicotécnicos</th>
                 </tr>
               )}
             </thead>
@@ -227,7 +228,7 @@ export default function ClientesAdminPage() {
             <tbody>
               {isEmpresas
                 ? filteredCompanies.map((row, idx) => (
-                    <tr key={idx} className="border-t border-[#4A4A4A] bg-[#333333] text-white">
+                    <tr key={idx} className="border-t border-[#4A4A4A] bg-[#333333] text-white transition-colors hover:bg-[#3B3B3B]">
                       <td className="px-3 py-2">{row.name}</td>
                       <td className="px-3 py-2">{row.responsable_name}</td>
                       <td className="px-3 py-2">{row.cuit}</td>
@@ -342,18 +343,13 @@ export default function ClientesAdminPage() {
                         </Link>
                       </td>
                       <td className="px-2 py-2 break-words">
-                        <div className="flex flex-col items-start gap-1">
+                        <div className="flex w-full flex-col items-stretch gap-1.5">
                           <Link
-                            className="cursor-pointer text-xs underline"
+                            aria-label="Abrir ficha médica"
+                            className="inline-flex w-full items-center justify-center rounded-md border border-[#5AB5E080] bg-[#5AB5E01A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F3FF] transition-colors hover:bg-[#5AB5E033]"
                             href={`/system/medical-history/${row.id}`}
                           >
                             Ficha médica
-                          </Link>
-                          <Link
-                            className="cursor-pointer text-xs underline"
-                            href={`/system/medical-history-psychophysical/${row.id}`}
-                          >
-                            Ficha psicofísica
                           </Link>
                         </div>
                       </td>
@@ -381,19 +377,28 @@ export default function ClientesAdminPage() {
                           } catch (error: unknown) { const changed = (error as {response?: {status?: number}})?.response?.status === 409; setActionMessage(changed ? "Los datos relacionados cambiaron. Volvé a intentar para revisar el nuevo detalle antes de borrar." : "No se pudo eliminar el paciente y sus datos relacionados."); }
                         }}>Eliminar</button>}
                       </td>}
+                      <td className="px-2 py-2 align-top">
+                        <Link
+                          aria-label="Abrir ficha psicotécnicos"
+                          className="inline-flex w-full items-center justify-center rounded-md border border-[#70C8A580] bg-[#70C8A51A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F6EA] transition-colors hover:bg-[#70C8A533]"
+                          href={`/system/medical-history-psychophysical/${row.id}`}
+                        >
+                          Ficha psicotécnicos
+                        </Link>
+                      </td>
                     </tr>
                   ))}
 
               {isEmpresas && filteredCompanies.length === 0 && (
-                <tr className="border-t border-[#4A4A4A] bg-[#333333] text-white">
+                <tr className="border-t border-[#4A4A4A] bg-[#333333] text-white transition-colors hover:bg-[#3B3B3B]">
                   <td className="px-3 py-4 text-center" colSpan={canEdit ? 7 : 6}>
                     No se encontraron empresas{search ? ` para "${search}"` : ""}.
                   </td>
                 </tr>
               )}
               {!isEmpresas && filteredPatients.length === 0 && (
-                <tr className="border-t border-[#4A4A4A] bg-[#333333] text-white">
-                  <td className="px-3 py-4 text-center" colSpan={canEdit ? 11 : 10}>
+                <tr className="border-t border-[#4A4A4A] bg-[#333333] text-white transition-colors hover:bg-[#3B3B3B]">
+                  <td className="px-3 py-4 text-center" colSpan={canEdit ? 12 : 11}>
                     No se encontraron pacientes{search ? ` para "${search}"` : ""}.
                   </td>
                 </tr>

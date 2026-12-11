@@ -78,7 +78,7 @@ export default function PacientesProfesional() {
 
   if (loading) {
     return (
-      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
         <div className="flex h-full w-full items-center justify-center">
           <div className="h-16 w-16 animate-spin rounded-full border-4 border-t-4 border-gray-200 border-t-blue-600" />
         </div>
@@ -88,14 +88,14 @@ export default function PacientesProfesional() {
 
   if (patients.length === 0) {
     return (
-      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
         <p>No hay pacientes</p>
       </Panel>
     );
   }
 
   return (
-    <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+    <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
       <h1 className="font-semibold">Filtrar por nombre</h1>
       <input
         className="my-5 w-full rounded-md border border-[#4A4A4A] px-3 py-2"
@@ -112,28 +112,29 @@ export default function PacientesProfesional() {
           <option value="En proceso">En proceso</option>
         </select>
       </label>
-      <table className="w-full text-xs">
+      <div className="min-w-0 overflow-x-auto rounded-lg md:-mx-6">
+      <table className="w-full table-fixed text-xs" style={{minWidth: 1200}}>
         <thead>
           <tr className="bg-[#3A3A3A] text-white">
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Nombre</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Apellido</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">DNI</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Tipo</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Empresa</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Estado</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Obra social</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-center text-wrap">
+            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">Nombre</th>
+            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">Apellido</th>
+            <th className="w-[6%] border-r border-[#4A4A4A] px-3 py-2 text-left">DNI</th>
+            <th className="w-[6%] border-r border-[#4A4A4A] px-3 py-2 text-left">Tipo</th>
+            <th className="w-[9%] border-r border-[#4A4A4A] px-3 py-2 text-left">Empresa</th>
+            <th className="w-[9%] border-r border-[#4A4A4A] px-3 py-2 text-left">Estado</th>
+            <th className="w-[6%] border-r border-[#4A4A4A] px-3 py-2 text-left">Obra social</th>
+            <th className="w-[9%] border-r border-[#4A4A4A] px-3 py-2 text-center text-wrap">
               Historial de resultados
             </th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Estudio</th>
-
-            <th className="px-3 py-2 text-center">Ficha médica</th>
+            <th className="w-[11%] border-r border-[#4A4A4A] px-3 py-2 text-left">Estudio</th>
+            <th className="w-[11%] border-r border-[#4A4A4A] px-3 py-2 text-center">Ficha médica</th>
+            <th className="w-[19%] px-3 py-2 text-center">Ficha psicotécnicos</th>
           </tr>
         </thead>
 
         <tbody>
           {filteredPatients.map((row, idx) => (
-            <tr key={idx} className="border-t border-[#4A4A4A] bg-[#333333] text-white">
+            <tr key={idx} className="border-t border-[#4A4A4A] bg-[#333333] text-white transition-colors hover:bg-[#3B3B3B]">
               <td className="border-r border-[#4A4A4A] px-3 py-2">{row.first_name || "-"}</td>
               <td className="border-r border-[#4A4A4A] px-3 py-2">{row.last_name || "-"}</td>
               <td className="border-r border-[#4A4A4A] px-3 py-2">{row.dni || "-"}</td>
@@ -160,15 +161,16 @@ export default function PacientesProfesional() {
               </td>
 
               <td className="px-3 py-2 text-center">
-                <div className="flex flex-col items-center gap-1 underline">
-                  <Link href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
-                  <Link href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísica</Link>
-                </div>
+                <Link aria-label="Abrir ficha médica" className="inline-flex w-full items-center justify-center rounded-md border border-[#5AB5E080] bg-[#5AB5E01A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F3FF] transition-colors hover:bg-[#5AB5E033]" href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
+              </td>
+              <td className="px-3 py-2 text-center">
+                <Link aria-label="Abrir ficha psicotécnicos" className="inline-flex w-full items-center justify-center rounded-md border border-[#70C8A580] bg-[#70C8A51A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F6EA] transition-colors hover:bg-[#70C8A533]" href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicotécnicos</Link>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     </Panel>
   );
 }
