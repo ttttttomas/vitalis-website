@@ -3,6 +3,7 @@ import {useState, useEffect, use, useCallback, useRef} from "react";
 import {ArrowLeft, Printer} from "lucide-react";
 import {useRouter} from "next/navigation";
 import {pdf} from "@react-pdf/renderer";
+import {PDFDocument} from "pdf-lib";
 
 import {MedicalRecord} from "@/types";
 
@@ -138,8 +139,36 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       for (const [key, handler] of registry.getAll()) {
         (snapshot as unknown as Record<string, unknown>)[key] = handler.getValues();
       }
-      const blob = await pdf(<MedicalHistoryPDF medicalRecord={normalizeMedicalRecordDefaults(snapshot)} patientCompanyName={patientCompanyName} />).toBlob();
-      const url = URL.createObjectURL(blob);
+      const generatedBlob = await pdf(
+        <MedicalHistoryPDF
+          medicalRecord={normalizeMedicalRecordDefaults(snapshot)}
+          patientCompanyName={patientCompanyName}
+        />,
+      ).toBlob();
+
+      const lawResponse = await fetch("/medical-history/antes-de-firmas.pdf");
+      if (!lawResponse.ok) {
+        throw new Error("No se pudo cargar la hoja legal de la historia clínica.");
+      }
+
+      const [generatedBytes, lawBytes] = await Promise.all([
+        generatedBlob.arrayBuffer(),
+        lawResponse.arrayBuffer(),
+      ]);
+      const finalPdf = await PDFDocument.load(generatedBytes);
+      const lawPdf = await PDFDocument.load(lawBytes);
+      const [lawPage] = await finalPdf.copyPages(lawPdf, [0]);
+
+      // La última página de MedicalHistoryPDF contiene las firmas.
+      finalPdf.insertPage(finalPdf.getPageCount() - 1, lawPage);
+
+      const finalBytes = await finalPdf.save();
+      const finalBuffer = finalBytes.buffer.slice(
+        finalBytes.byteOffset,
+        finalBytes.byteOffset + finalBytes.byteLength,
+      ) as ArrayBuffer;
+      const finalBlob = new Blob([finalBuffer], {type: "application/pdf"});
+      const url = URL.createObjectURL(finalBlob);
 
       window.open(url, "_blank");
     } catch (error) {
