@@ -2,8 +2,6 @@
 import {useState, useEffect, use, useCallback, useRef} from "react";
 import {ArrowLeft, Printer} from "lucide-react";
 import {useRouter} from "next/navigation";
-import {pdf} from "@react-pdf/renderer";
-import {PDFDocument} from "pdf-lib";
 
 import {MedicalRecord, type MedicalRecordData} from "@/types";
 
@@ -18,7 +16,7 @@ import {getMedicalRecordErrorMessage} from "@/lib/medicalRecordErrors";
 import {normalizeMedicalRecordDefaults} from "@/lib/medicalRecordDefaults";
 import {medicalRecordMatches} from "@/lib/verifyMedicalRecord";
 
-import {MedicalHistoryPDF} from "../components/MedicalHistoryPDF";
+import {loadHistoryPdf, usePreloadWhenIdle} from "@/lib/pdfTools";
 import {MedicalHistoryHeader} from "../components/MedicalHistoryHeader";
 import {EvaluationTypeSection} from "../components/sections/EvaluationTypeSection";
 import {useFormRegistry, type SectionHandler} from "../useFormRegistry";
@@ -64,6 +62,12 @@ import type {MedicalDraftSnapshot} from "@/lib/medicalDrafts";
 //   subsets: ["latin"],
 //   weight: ["400"],
 // });
+
+async function loadPrintTools() {
+  const [history, {PDFDocument}] = await Promise.all([loadHistoryPdf(), import("pdf-lib")]);
+
+  return {...history, PDFDocument};
+}
 
 interface PageProps {
   params: Promise<{id: string}>;
@@ -139,6 +143,8 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
     setEditEvaluatorSig(Boolean(recovered.files.evaluator)); setEditLaboralSig(Boolean(recovered.files.laboral)); setEditPatientSig(Boolean(recovered.files.patient));
   };
 
+  usePreloadWhenIdle(loadPrintTools);
+
   const handlePrint = async () => {
     if (!medicalRecord) return;
     try {
@@ -146,6 +152,7 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       for (const [key, handler] of registry.getAll()) {
         (snapshot as unknown as Record<string, unknown>)[key] = handler.getValues();
       }
+      const {pdf, MedicalHistoryPDF, PDFDocument} = await loadPrintTools();
       const generatedBlob = await pdf(
         <MedicalHistoryPDF
           medicalRecord={normalizeMedicalRecordDefaults(snapshot)}
