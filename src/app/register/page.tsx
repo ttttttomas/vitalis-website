@@ -254,7 +254,7 @@ export default function RegisterPage() {
           <img
             alt="Background registro"
             className="h-full w-full object-cover"
-            src="/bg-register.png"
+            src="/bg-register.webp"
           />
         </div>
       </section>

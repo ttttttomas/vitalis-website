@@ -96,7 +96,7 @@ export default function LoginPage() {
 
         {/* Columna derecha */}
         <div className="hidden md:block">
-          <img alt="Background" className="h-full w-full object-cover" src="/bg-login.png" />
+          <img alt="Background" className="h-full w-full object-cover" src="/bg-login.webp" />
         </div>
       </section>
     </main>

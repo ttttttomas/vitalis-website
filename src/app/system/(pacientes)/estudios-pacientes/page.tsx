@@ -1,6 +1,5 @@
 "use client";
 import {useEffect, useState} from "react";
-import {pdf} from "@react-pdf/renderer";
 import {FileText} from "lucide-react";
 
 import {Studies, MedicalRecord, UserPatient} from "@/types";
@@ -10,7 +9,7 @@ import {useAuth} from "@/contexts/AuthContext";
 import UnifiedStudiesDownload from "@/app/system/components/UnifiedStudiesDownload";
 import {dataService} from "@/services/dataService";
 
-import {MedicalHistoryPDF} from "../../medical-history/components/MedicalHistoryPDF";
+import {loadHistoryPdf, usePreloadWhenIdle} from "@/lib/pdfTools";
 import Panel from "../../components/Panel";
 
 import EstudiosCard from "./EstudiosCard";
@@ -22,6 +21,7 @@ export default function EstudiosPacientesPage() {
   const patient_id = profile?.patient_id;
   const [isLoading, setIsLoading] = useState(true);
   const [downloadingHistory, setDownloadingHistory] = useState(false);
+  usePreloadWhenIdle(loadHistoryPdf);
 
   useEffect(() => {
     if (patient_id) {
@@ -55,6 +55,7 @@ export default function EstudiosPacientesPage() {
         return;
       }
 
+      const {pdf, MedicalHistoryPDF} = await loadHistoryPdf();
       const blob = await pdf(<MedicalHistoryPDF medicalRecord={active} />).toBlob();
       const url = URL.createObjectURL(blob);
 
