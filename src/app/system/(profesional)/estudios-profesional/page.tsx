@@ -6,29 +6,18 @@ import {UserPatient, UserCompany, StudiesCategory} from "@/types";
 
 import {ArrowLeft, Estudies} from "@/components/ui/Icons";
 import {dataService} from "@/services/dataService";
-import {normalizeSearch, studyPriority} from "@/lib/studyOrder";
+import {buildStudyCatalog, CONSENT_STUDY_TYPE, HEIGHT_STUDY_TYPE, isSpecialStudyPdf, normalizeSearch} from "@/lib/studyOrder";
 
 import Panel from "../../components/Panel";
-
-const LEGACY_STUDY_TYPES = [
-  ["Electrocardiograma", "Electrocardiograma"],
-  ["Electroencefalograma", "Electroencefalograma"],
-  ["Espirometria", "Espirometría"],
-  ["Ergometria", "Ergometría"],
-  ["Radiografia", "Radiografía"],
-  ["Ecografia", "Ecografía"],
-  ["Psicotecnico", "Psicotécnico"],
-  ["Audiometria", "Audiometría"],
-  ["analisis-clinico", "Análisis clínico de laboratorio"],
-  ["Consentimiento informado", "Consentimiento informado (PDF)"],
-  ["Cuestionario para trabajadores en altura, conducción de vehículos y trabajos en espacios confinados", "Cuestionario de altura (PDF)"],
-] as const;
 
 export default function page() {
   const [view, setView] = useState<"selection" | "companies" | "patients">("selection");
   const [patients, setPatients] = useState<UserPatient[]>([]);
   const [companies, setCompanies] = useState<UserCompany[]>([]);
   const [studyCategories, setStudyCategories] = useState<StudiesCategory[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
+  const catalogRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const [patientQuery, setPatientQuery] = useState("");
@@ -48,15 +37,8 @@ export default function page() {
           dataService.getCompanie(),
         ]);
 
-        console.log("Patients fetched:", patientsRes);
-        console.log("Companies fetched:", companiesRes);
         setPatients(patientsRes);
         setCompanies(companiesRes);
-        try {
-          setStudyCategories(await dataService.getCategories());
-        } catch (categoryError) {
-          console.error("Error fetching study categories:", categoryError);
-        }
       } catch (error) {
         console.error("Error fetching data:", error);
       } finally {
@@ -83,12 +65,35 @@ export default function page() {
     setView("patients");
   };
 
+  const loadStudyCategories = async () => {
+    const request = ++catalogRequest.current;
+    setCatalogLoading(true);
+    setCatalogError("");
+    setStudyCategories([]);
+    setStudyType("");
+    try {
+      const categories = await dataService.getCategories();
+      if (request === catalogRequest.current) setStudyCategories(categories);
+    } catch {
+      if (request === catalogRequest.current) {
+        setCatalogError("No se pudo cargar el catálogo de estudios. Intentá nuevamente.");
+      }
+    } finally {
+      if (request === catalogRequest.current) setCatalogLoading(false);
+    }
+  };
+
   const handlePatientClick = (patient: UserPatient) => {
     setSelectedPatientForStudy(patient);
+    void loadStudyCategories();
   };
 
   const closeModal = () => {
+    ++catalogRequest.current;
     setSelectedPatientForStudy(null);
+    setStudyCategories([]);
+    setCatalogLoading(false);
+    setCatalogError("");
     setFileName("Sin archivos seleccionados");
     setStudyType("");
     setDate("");
@@ -105,9 +110,12 @@ export default function page() {
     }
   };
 
-  const consentStudyType = "Consentimiento informado";
-  const heightStudyType = "Cuestionario para trabajadores en altura, conducción de vehículos y trabajos en espacios confinados";
-  const requiresPdf = studyType === consentStudyType || studyType === heightStudyType;
+  const {configured, documents} = buildStudyCatalog(studyCategories);
+  const selectedOption = [...configured, ...documents].find(option => option.value === studyType);
+  const canSubmit = !catalogLoading && !catalogError && !!selectedOption && !selectedOption.conflictingReport;
+  const requiresPdf = isSpecialStudyPdf(studyType);
+  const consentStudyType = CONSENT_STUDY_TYPE;
+  const heightStudyType = HEIGHT_STUDY_TYPE;
 
   const handleChangeStudyType = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const nextStudyType = e.target.value;
@@ -124,8 +132,8 @@ export default function page() {
       return;
     }
 
-    if (!studyType) {
-      alert("Selecciona el tipo de estudio");
+    if (!canSubmit) {
+      alert("Seleccioná un estudio válido del catálogo actualizado.");
       return;
     }
 
@@ -178,15 +186,6 @@ export default function page() {
   };
 
   const filteredPatients = getFilteredPatients();
-  const categoryNames = new Set(
-    studyCategories.map((category) => category.name.trim().toLowerCase()),
-  );
-  const studyTypeOptions = [
-    ...studyCategories.map((category) => ({value: category.name, label: category.name})),
-    ...LEGACY_STUDY_TYPES.filter(
-      ([value]) => !categoryNames.has(value.trim().toLowerCase()),
-    ).map(([value, label]) => ({value, label})),
-  ].sort((a, b) => studyPriority(a.value) - studyPriority(b.value));
 
   if (loading) {
     return (
@@ -333,18 +332,35 @@ export default function page() {
               <div className="relative">
                 <select
                   required
+                  aria-label="Estudio realizado"
+                  disabled={catalogLoading || !!catalogError}
                   className="w-full appearance-none rounded-xl border border-gray-300 bg-white px-4 py-3 pr-10 text-gray-900 outline-none focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
                   value={studyType}
                   onChange={handleChangeStudyType}
                 >
                   <option disabled className="text-gray-400" value="">
-                    Estudio realizado
+                    {catalogLoading ? "Cargando estudios…" : "Estudio realizado"}
                   </option>
-                  {studyTypeOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
+                  {!catalogLoading && !catalogError && (
+                    <>
+                      {configured.length > 0 && (
+                        <optgroup label="Estudios configurados por administración">
+                          {configured.map((option) => (
+                            <option key={option.value} value={option.value} disabled={option.conflictingReport}>
+                              {option.label}{option.conflictingReport ? " (revisar informe en administración)" : ""}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {documents.length > 0 && (
+                        <optgroup label="Documentos especiales (PDF)">
+                          {documents.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </>
+                  )}
                 </select>
 
                 <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-gray-500">
@@ -352,6 +368,20 @@ export default function page() {
                 </div>
               </div>
 
+              {catalogError && (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-red-700" role="alert">
+                  <span>{catalogError}</span>
+                  <button type="button" className="underline" onClick={() => void loadStudyCategories()}>Reintentar</button>
+                </div>
+              )}
+              {!catalogLoading && !catalogError && configured.length === 0 && (
+                <p className="text-sm text-gray-600">No hay estudios configurados por administración.</p>
+              )}
+              {!catalogLoading && !catalogError && configured.some(option => option.conflictingReport) && (
+                <p className="text-sm text-amber-800" role="status">
+                  Hay estudios con el mismo nombre y distintos requisitos de informe. Administración debe corregirlos para habilitar su carga.
+                </p>
+              )}
               <div className="space-y-1">
                 <label className="block text-sm font-medium text-gray-800" htmlFor="study-pdf">
                   {studyType === consentStudyType
@@ -371,13 +401,13 @@ export default function page() {
                   onChange={(e) => {
                     const selectedFile = e.target.files?.[0];
                     if (
-                      studyType === consentStudyType &&
+                      requiresPdf &&
                       selectedFile &&
                       !selectedFile.name.toLowerCase().endsWith(".pdf")
                     ) {
                       e.target.value = "";
                       setFileName("Sin archivos seleccionados");
-                      alert("El consentimiento informado debe ser un archivo PDF");
+                      alert("Este documento debe ser un archivo PDF");
                       return;
                     }
                     setFileName(selectedFile ? selectedFile.name : "Sin archivos seleccionados");
@@ -389,8 +419,9 @@ export default function page() {
               {/* Botones */}
               <div className="space-y-3 pt-2">
                 <button
-                  className="w-full cursor-pointer rounded-xl bg-sky-500 py-3 font-semibold text-white shadow-sm transition hover:bg-sky-600 active:scale-[0.99]"
+                  className="w-full cursor-pointer rounded-xl bg-sky-500 py-3 font-semibold text-white shadow-sm transition hover:bg-sky-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                   type="submit"
+                  disabled={!canSubmit}
                 >
                   Subir
                 </button>
