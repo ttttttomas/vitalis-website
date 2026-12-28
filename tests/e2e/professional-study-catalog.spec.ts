@@ -3,6 +3,7 @@ import {expect, test, type Page} from "@playwright/test";
 const category = (id: string, name: string, requires_report = true) => ({id, name, requires_report, url_image: ""});
 
 async function mockCatalog(page: Page) {
+  await page.context().addCookies([{name: "Authorization", value: "test-session", url: "http://127.0.0.1:3107"}]);
   let items = [category("a", "Audiometrías", false), category("b", "Estudio nuevo"),
     category("c", "Ergometrías", false), category("d", "Ergometrías", true)];
   let unavailable = false;
@@ -22,7 +23,11 @@ async function mockCatalog(page: Page) {
       {id: "p1", first_name: "Paciente", last_name: "Particular", dni: "12345678", company_id: null},
       {id: "p2", first_name: "Paciente", last_name: "Empresa", dni: "87654321", company_id: "company-a"},
     ];
-    else if (pathname === "/companies/") json = {companies: [{id: "company-a", name: "Empresa de prueba"}]};
+    else if (pathname === "/companies/") json = {companies: [
+      {id: "company-a", name: "Empresa de prueba", responsable_name: "María Pérez"},
+      {id: "company-b", name: "Compañía Norte", responsable_name: "Juan Gómez"},
+      {id: "company-c", name: "Agrícola Central", responsable_name: null},
+    ]};
     else if (pathname === "/studies/admin/get_study_categories") {
       if (unavailable) return route.fulfill({status: 503, headers, json: {detail: "Test catalog unavailable"}});
       json = {studies_categories: items};
@@ -84,4 +89,44 @@ test("catalog failure blocks the upload and retry fetches the live catalog", asy
   await page.getByRole("button", {name: "Reintentar", exact: true}).click();
   await expect(select.locator('optgroup[label="Estudios configurados por administración"] option')).toHaveText(["Estudio actualizado"]);
   await expect(select).toBeEnabled();
+});
+
+test("professional filters companies by name or responsible and preserves the search when returning", async ({page}) => {
+  await mockCatalog(page);
+  await page.goto("/system/estudios-profesional");
+  await page.getByRole("button", {name: "Empresa", exact: true}).click();
+
+  const search = page.getByRole("searchbox", {name: "Buscar por empresa o responsable"});
+  const companyA = page.getByRole("heading", {name: "Empresa de prueba", exact: true});
+  const companyB = page.getByRole("heading", {name: "Compañía Norte", exact: true});
+  const companyC = page.getByRole("heading", {name: "Agrícola Central", exact: true});
+  await expect(companyA).toBeVisible();
+  await expect(companyB).toBeVisible();
+  await expect(companyC).toBeVisible();
+
+  await search.fill("COMPANIA");
+  await expect(companyB).toBeVisible();
+  await expect(companyA).toHaveCount(0);
+  await expect(companyC).toHaveCount(0);
+
+  await search.fill("perez maria");
+  await expect(companyA).toBeVisible();
+  await expect(companyB).toHaveCount(0);
+
+  await search.fill("empresa maria");
+  await companyA.click();
+  await expect(page.getByRole("heading", {name: "Paciente Empresa", exact: true})).toBeVisible();
+  await expect(page.getByRole("heading", {name: "Paciente Particular", exact: true})).toHaveCount(0);
+  await page.getByRole("button", {name: "Volver", exact: true}).click();
+  await expect(search).toHaveValue("empresa maria");
+  await expect(companyA).toBeVisible();
+
+  await search.fill("sin coincidencias");
+  await expect(page.getByRole("status").filter({hasText: "No hay empresas que coincidan con la búsqueda."})).toBeVisible();
+  await expect(companyA).toHaveCount(0);
+
+  await search.clear();
+  await expect(companyA).toBeVisible();
+  await expect(companyB).toBeVisible();
+  await expect(companyC).toBeVisible();
 });

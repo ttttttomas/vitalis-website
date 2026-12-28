@@ -16,7 +16,7 @@ if (Number(process.versions.node.split(".")[0]) >= 22) {
   new Function("module", "exports", compiled)(m, m.exports);
   catalog = m.exports;
 }
-const {buildStudyCatalog, CONSENT_STUDY_TYPE, HEIGHT_STUDY_TYPE, isSpecialStudyPdf} = catalog;
+const {buildStudyCatalog, CONSENT_STUDY_TYPE, HEIGHT_STUDY_TYPE, isSpecialStudyPdf, filterStudyCompanies} = catalog;
 const category = (name, requires_report = true) => ({name, requires_report, image: ""});
 const values = options => options.map(option => option.value);
 
@@ -60,4 +60,28 @@ test("the two dedicated PDF documents remain available exactly once", () => {
   assert.ok(isSpecialStudyPdf(HEIGHT_STUDY_TYPE));
   assert.ok(isSpecialStudyPdf(" consentimiento informado "));
   assert.equal(isSpecialStudyPdf("Consentimiento Análisis con Drogas"), false);
+});
+
+const companies = [
+  {id: "a", name: "Compañía Norte", responsable_name: "María Pérez"},
+  {id: "b", name: "Servicios del Sur", responsable_name: "Juan Gómez"},
+  {id: "c", name: "Agrícola Central", responsable_name: null},
+  {id: "d", name: "Otra empresa"},
+];
+
+test("company search matches partial names and responsible people without case or accent sensitivity", () => {
+  assert.deepEqual(filterStudyCompanies(companies, "COMPANIA").map(c => c.id), ["a"]);
+  assert.deepEqual(filterStudyCompanies(companies, "  perez  maria ").map(c => c.id), ["a"]);
+  assert.deepEqual(filterStudyCompanies(companies, "góm").map(c => c.id), ["b"]);
+  assert.deepEqual(filterStudyCompanies(companies, "norte  maria").map(c => c.id), ["a"]);
+  assert.deepEqual(filterStudyCompanies(companies, "AGRICOLA").map(c => c.id), ["c"]);
+});
+
+test("company search tolerates missing owners, preserves the list order and handles empty results", () => {
+  assert.deepEqual(filterStudyCompanies(companies, "otra"), [companies[3]]);
+  assert.deepEqual(filterStudyCompanies(companies, "inexistente"), []);
+  assert.deepEqual(filterStudyCompanies([], "norte"), []);
+  assert.deepEqual(filterStudyCompanies(companies, "   "), companies);
+  assert.deepEqual(filterStudyCompanies(companies, "empresa"), [companies[3]]);
+  assert.deepEqual(companies.map(c => c.id), ["a", "b", "c", "d"]);
 });

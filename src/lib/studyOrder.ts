@@ -4,6 +4,20 @@ export function normalizeSearch(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 }
 
+// Search by the company name, its responsible person, or words from both.
+export function filterStudyCompanies<T extends {name?: string | null; responsable_name?: string | null}>(
+  companies: T[],
+  query: string,
+): T[] {
+  const terms = normalizeSearch(query).split(" ").filter(Boolean);
+  if (terms.length === 0) return companies;
+
+  return companies.filter((company) => {
+    const searchable = normalizeSearch(`${company.name ?? ""} ${company.responsable_name ?? ""}`);
+    return terms.every((term) => searchable.includes(term));
+  });
+}
+
 const priorityGroups = [
   ["laboratorio", "analisis clinico", "analisis clinicos", "analisis clinico de laboratorio", "analisis clinicos de laboratorio"],
   ["radiografia", "radiografias"],
