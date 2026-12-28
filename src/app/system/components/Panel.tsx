@@ -43,6 +43,7 @@ const navByRole: Record<Roles, NavItem[]> = {
   secretary: [
     {label: "Clientes", href: "/system/clientes", icon: <Clients />},
     {label: "Registrar", href: "/system/registro-manual", icon: <Users />},
+    {label: "Estudios", href: "/system/estudios", icon: <Estudies />},
     {label: "Calendario", href: "/system/turnos", icon: <Calendar />},
     {label: "Soporte", href: "/system/soporte", icon: <Support />},
   ],
@@ -162,14 +163,15 @@ export default function Panel({children, pageTitle, pageIcon, wide = false}: Das
           {/* Sidebar / Top Navigation */}
           <aside className="flex w-full flex-col bg-[#64BDEB] md:w-64 md:rounded-l-3xl md:py-8">
             {/* Navegación horizontal en móvil */}
-            <nav className="mx-2 flex w-full flex-row items-center justify-center gap-1 px-4 py-4 md:mt-4 md:flex-col md:items-start md:justify-start md:gap-2 md:px-0">
+            <nav className="flex w-full flex-row items-center justify-start gap-1 overflow-x-auto px-4 py-4 md:mx-2 md:mt-4 md:flex-col md:items-start md:justify-start md:gap-2 md:overflow-visible md:px-0">
               {navItems.map((item) => {
                 const isActive = pathname.startsWith(item.href);
 
                 return (
                   <Link
                     key={item.href}
-                    className={`flex items-center justify-center gap-3 rounded-lg px-4 py-3 text-sm transition-all md:w-full md:justify-start md:px-6 ${
+                    aria-label={item.label}
+                    className={`flex shrink-0 items-center justify-center gap-3 rounded-lg px-4 py-3 text-sm transition-all md:w-full md:justify-start md:px-6 ${
                       isActive
                         ? "bg-white text-black md:rounded-l-full md:rounded-r-none"
                         : "text-white hover:bg-white/15"

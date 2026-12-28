@@ -6,10 +6,13 @@ import {StudiesCategory} from "@/types";
 
 import {Estudies} from "@/components/ui/Icons";
 import {dataService} from "@/services/dataService";
+import {useAuth} from "@/contexts/AuthContext";
 
 import Panel from "../../components/Panel";
 
 export default function StudiesPanelPage() {
+  const {user} = useAuth();
+  const canDelete = user?.role === "admin";
   const [studies, setStudies] = useState<StudiesCategory[]>([]);
   const [editingCategory, setEditingCategory] = useState<StudiesCategory | null>(null);
   const [editName, setEditName] = useState("");
@@ -33,6 +36,7 @@ export default function StudiesPanelPage() {
   }, []);
 
   const deletedCategory = async (category_id: string) => {
+    if (!canDelete) return;
     try {
       await dataService.deleteCategory(category_id);
 
@@ -141,25 +145,27 @@ export default function StudiesPanelPage() {
                     >
                       Modificar
                     </button>
-                    <button
-                      aria-label={`Eliminar ${estudio.name}`}
-                      className="cursor-pointer rounded p-2 text-neutral-400 transition-colors hover:bg-neutral-700 hover:text-red-500"
-                      type="button"
-                      onClick={() => {
-                        if (estudio.id) {
-                          void deletedCategory(estudio.id);
-                        }
-                      }}
-                    >
-                      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                        />
-                      </svg>
-                    </button>
+                    {canDelete && (
+                      <button
+                        aria-label={`Eliminar ${estudio.name}`}
+                        className="cursor-pointer rounded p-2 text-neutral-400 transition-colors hover:bg-neutral-700 hover:text-red-500"
+                        type="button"
+                        onClick={() => {
+                          if (estudio.id) {
+                            void deletedCategory(estudio.id);
+                          }
+                        }}
+                      >
+                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                          />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -196,25 +202,27 @@ export default function StudiesPanelPage() {
               >
                 Modificar
               </button>
-              <button
-                aria-label={`Eliminar ${estudio.name}`}
-                className="cursor-pointer rounded p-2 text-neutral-400 transition-colors hover:bg-neutral-700 hover:text-red-500"
-                type="button"
-                onClick={() => {
-                  if (estudio.id) {
-                    void deletedCategory(estudio.id);
-                  }
-                }}
-              >
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                  />
-                </svg>
-              </button>
+              {canDelete && (
+                <button
+                  aria-label={`Eliminar ${estudio.name}`}
+                  className="cursor-pointer rounded p-2 text-neutral-400 transition-colors hover:bg-neutral-700 hover:text-red-500"
+                  type="button"
+                  onClick={() => {
+                    if (estudio.id) {
+                      void deletedCategory(estudio.id);
+                    }
+                  }}
+                >
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                    />
+                  </svg>
+                </button>
+              )}
             </div>
           </div>
         ))}
