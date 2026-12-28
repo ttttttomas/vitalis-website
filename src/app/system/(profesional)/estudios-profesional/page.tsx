@@ -6,7 +6,7 @@ import {UserPatient, UserCompany, StudiesCategory} from "@/types";
 
 import {ArrowLeft, Estudies} from "@/components/ui/Icons";
 import {dataService} from "@/services/dataService";
-import {buildStudyCatalog, CONSENT_STUDY_TYPE, HEIGHT_STUDY_TYPE, isSpecialStudyPdf, normalizeSearch} from "@/lib/studyOrder";
+import {buildStudyCatalog, CONSENT_STUDY_TYPE, filterStudyCompanies, HEIGHT_STUDY_TYPE, isSpecialStudyPdf, normalizeSearch} from "@/lib/studyOrder";
 
 import Panel from "../../components/Panel";
 
@@ -21,6 +21,7 @@ export default function page() {
   const [loading, setLoading] = useState(true);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const [patientQuery, setPatientQuery] = useState("");
+  const [companyQuery, setCompanyQuery] = useState("");
 
   // Modal State
   const [selectedPatientForStudy, setSelectedPatientForStudy] = useState<UserPatient | null>(null);
@@ -56,6 +57,7 @@ export default function page() {
   };
 
   const handleEmpresaClick = () => {
+    setCompanyQuery("");
     setView("companies");
   };
 
@@ -186,6 +188,7 @@ export default function page() {
   };
 
   const filteredPatients = getFilteredPatients();
+  const filteredCompanies = view === "companies" ? filterStudyCompanies(companies, companyQuery) : [];
 
   if (loading) {
     return (
@@ -241,8 +244,18 @@ export default function page() {
       {view === "companies" && (
         <>
           <h1 className="my-3 text-center text-xl font-bold">Empresas</h1>
+          <label className="mb-4 block">
+            <span className="mb-1 block font-semibold">Buscar por empresa o responsable</span>
+            <input
+              type="search"
+              className="w-full max-w-md rounded-lg border border-gray-400 px-3 py-2"
+              value={companyQuery}
+              onChange={(event) => setCompanyQuery(event.target.value)}
+              placeholder="Ingresá un nombre o responsable"
+            />
+          </label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-            {companies.map((company) => (
+            {filteredCompanies.map((company) => (
               <div
                 key={company.id}
                 className="border-blue cursor-pointer rounded-lg border p-6 shadow-md hover:bg-blue-100"
@@ -258,8 +271,10 @@ export default function page() {
               </div>
             ))}
 
-            {companies.length === 0 && (
-              <p className="col-span-3 text-center">No se encontraron empresas.</p>
+            {filteredCompanies.length === 0 && (
+              <p className="col-span-full text-center" role="status">
+                {companyQuery.trim() ? "No hay empresas que coincidan con la búsqueda." : "No se encontraron empresas."}
+              </p>
             )}
           </div>
         </>
